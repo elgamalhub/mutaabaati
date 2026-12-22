@@ -13,6 +13,43 @@
     const s = await DB.settings();
     const items = await DB.count('items');
     const snaps = await Backup.listSnapshots();
+    const pinfo = g.Persist ? await Persist.info().catch(function () { return { supported: false, persisted: false, standalone: false, ios: false }; }) : { supported: false, persisted: false, standalone: false, ios: false };
+    const gcfg = g.Gist ? await Gist.cfg() : { token: '', id: '', login: '', auto: true, lastAt: 0, lastError: '' };
+    const gurl = gcfg.id ? 'https://gist.github.com/' + gcfg.id : '';
+
+    let persistHint;
+    if (pinfo.persisted) persistHint = 'المتصفح وعد إنه مش هيمسح بياناتك من نفسه. ده أحسن حالة.';
+    else if (!pinfo.supported) persistHint = 'المتصفح ده مش بيدعم طلب التخزين الدائم، فخلي المزامنة على GitHub شغالة عشان تبقى في أمان.';
+    else if (pinfo.ios && !pinfo.standalone) persistHint = 'آيفون بيمسح بيانات المواقع اللي مش مثبتة على الشاشة الرئيسية بعد حوالي ٧ أيام من غير فتح. الحل: Safari ← زرار المشاركة ← إضافة إلى الشاشة الرئيسية، وبعدها افتح التطبيق من الأيقونة.';
+    else persistHint = 'المتصفح لسه ما وعدش. دوس «ثبّت البيانات» وهو هيطلب من المتصفح يخليها.';
+
+    const gistBlock = gcfg.token
+      ? '<div class="set-group">' +
+        '<div class="set-row"><div><div class="label">متصل بحساب</div><div class="hint">' + U.esc(gcfg.login || 'GitHub') + '</div></div>' +
+        (gurl ? '<a class="btn" href="' + U.esc(gurl) + '" target="_blank" rel="noopener" style="text-decoration:none">افتح الـ Gist</a>' : '') + '</div>' +
+        '<div class="set-row"><div><div class="label">آخر مزامنة</div><div class="hint">' +
+        (gcfg.lastAt ? U.relTime(gcfg.lastAt) : 'لسه ما اتعملتش') + '</div></div>' +
+        '<button type="button" id="gist-sync">زامن دلوقتي</button></div>' +
+        '<div class="set-row"><div><div class="label">مزامنة تلقائية</div><div class="hint">بعد أي تعديل، ولما تفتح التطبيق</div></div>' +
+        '<select class="field" id="gist-auto" style="width:auto;height:auto;padding:6px 10px">' +
+        '<option value="1"' + (gcfg.auto ? ' selected' : '') + '>مفعّلة</option>' +
+        '<option value="0"' + (gcfg.auto ? '' : ' selected') + '>مقفولة</option></select></div>' +
+        (gcfg.lastError ? '<div class="set-row"><div><div class="label" style="color:var(--danger)">آخر محاولة فشلت</div><div class="hint">' + U.esc(gcfg.lastError) + '</div></div></div>' : '') +
+        '<div class="set-row"><div class="label" style="color:var(--danger)">افصل الحساب</div>' +
+        '<button type="button" style="color:var(--danger)" id="gist-off">افصل</button></div>' +
+        '</div>' +
+        '<p class="small" style="margin-top:8px;line-height:1.9">النسخة اللي على GitHub بتفضل موجودة حتى لو فصلت أو مسحت التطبيق. لو رجعت وصلت تاني بنفس الحساب، هتلاقي بياناتك.</p>'
+      : '<div class="card" style="display:flex;flex-direction:column;gap:10px">' +
+        '<div class="small" style="line-height:1.95">المزامنة بتخلي نسخة من قائمتك في Gist خاص على حسابك في GitHub، فلو المتصفح مسح بيانات التطبيق (زي ما بيحصل على الآيفون) ترجعها بضغطة، وتلاقي نفس البيانات على أي جهاز تفتح منه.</div>' +
+        '<input class="field" id="gist-token" type="password" spellcheck="false" autocomplete="off" placeholder="الصق التوكن هنا">' +
+        '<button class="btn btn-primary" type="button" id="gist-connect">اتصل وابدأ المزامنة</button>' +
+        '<div class="small" style="line-height:1.95">إزاي تجيب التوكن (دقيقة واحدة):<br>' +
+        '١. من GitHub افتح المسار ده بالترتيب: <span dir="ltr" style="display:inline-block;text-align:left">Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token (classic)</span><br>' +
+        '٢. علّم على صلاحية <b>gist</b> بس، واختار مدة (سنة مثلًا)، واضغط Generate.<br>' +
+        '٣. انسخ التوكن والصقه فوق. التوكن بيفضل على تليفونك وبيتبعت لـ GitHub بس، ومش بيروح لأي مكان تاني.</div>' +
+        '</div>';
+
+
     let usage = '';
     try {
       const est = await navigator.storage.estimate();
@@ -54,6 +91,17 @@
       '<p class="small" style="margin-top:8px;line-height:1.9">بصراحة: من غير سيرفر مدفوع مفيش ضمان إن إشعار يوصلك والتطبيق مقفول تمامًا. اللي شغال فعلاً: (١) شاشة الإشعارات جوه التطبيق بتسجّل كل جديد من آخر مرة فتحت، (٢) إشعار من المتصفح والتطبيق فاتح، (٣) محاولة في الخلفية على أندرويد كروم لما المتصفح يقرر يشتغل — مش مضمونة.</p>' +
       '</div>' +
 
+      '<div class="section"><h2>الحفظ والمزامنة</h2>' +
+      '<div class="card" style="display:flex;flex-direction:column;gap:10px">' +
+      '<div><div class="label" style="font-weight:700">تخزين دائم على الجهاز</div>' +
+      '<div class="hint small" style="line-height:1.9">' + U.esc(persistHint) + '</div></div>' +
+      (pinfo.persisted ? '<div class="small" style="color:var(--accent)">مثبّت ✓</div>' : '') +
+      (pinfo.persisted || !pinfo.supported ? '' : '<button class="btn btn-primary" type="button" id="persist-ask">ثبّت البيانات</button>') +
+      '<div class="set-row" style="padding:0;background:none;border:0"><div class="label">مثبّت على الشاشة الرئيسية</div><span class="val">' + (pinfo.standalone ? 'أيوه' : 'لأ') + '</span></div>' +
+      '</div>' +
+      '<h2 style="margin:16px 0 8px">نسخة على GitHub</h2>' + gistBlock +
+      '</div>' +
+
       '<div class="section"><h2>النسخ الاحتياطي</h2><div class="set-group">' +
       '<div class="set-row"><div><div class="label">صدّر نسخة JSON</div><div class="hint">ملف فيه كل قائمتك وتقدمك وتقييماتك</div></div>' +
       '<button type="button" id="export">صدّر الآن</button></div>' +
@@ -84,12 +132,12 @@
       '</div></div>' +
 
       '<div class="section"><h2>عن التطبيق</h2><div class="card small" style="line-height:1.95">' +
-      '<b>متابعتي</b> — نسخة 1.1<br>' +
+      '<b>متابعتي</b> — نسخة 1.2<br>' +
       'الأنمي والمانجا والمانهوا من AniList — بلا مفتاح.<br>' +
       'بيانات المسلسلات من <a href="https://www.tvmaze.com/" target="_blank" rel="noopener">TVmaze</a>، مستخدمة حسب رخصتهم CC BY-SA 4.0 — بلا مفتاح.<br>' +
       'الأفلام من TMDB — بمفتاح مجاني.<br>' +
-      'كل حاجة بتتخزن على تليفونك في IndexedDB — مفيش سيرفر ولا حساب.<br>' +
-      'لو مسحت بيانات المتصفح، قائمتك تروح معاها. عشان كده صدّر نسخة JSON كل فترة.<br>' +
+      'كل حاجة بتتخزن على تليفونك في IndexedDB، والتطبيق بيطلب من المتصفح إنه يخليها (تخزين دائم).<br>' +
+      'ولو فعّلت المزامنة على GitHub، بتبقى فيه نسخة عندك على GitHub ترجعها في أي وقت وعلى أي جهاز.<br>' +
       'خطوات النشر المجاني على النت موجودة في ملف README اللي مع المشروع.' +
       '</div></div>';
 
@@ -97,6 +145,65 @@
   }
 
   function wire(root, s) {
+    const persistBtn = root.querySelector('#persist-ask');
+    if (persistBtn) persistBtn.addEventListener('click', async function () {
+      const r = await Persist.ask();
+      UI.toast(r.ok ? 'تمام، المتصفح وعد إنه ميلمسش بياناتك.' : 'المتصفح رفض أو مش بيدعم. سيب المزامنة شغالة.', r.ok ? 'good' : 'bad');
+      render(root);
+    });
+
+    const gConnect = root.querySelector('#gist-connect');
+    if (gConnect) gConnect.addEventListener('click', async function () {
+      const inp = root.querySelector('#gist-token');
+      const tok = (inp && inp.value || '').trim();
+      if (!tok) { UI.toast('الصق التوكن الأول.', 'bad'); return; }
+      gConnect.disabled = true;
+      UI.toast('بتأكد من التوكن…');
+      try {
+        const login = await Gist.connect(tok);
+        UI.toast('اتصلنا بحساب ' + login + '. بزامن دلوقتي…', 'good');
+        const r = await Gist.sync();
+        UI.toast('المزامنة تمت: ' + r.total + ' عنوان.', 'good');
+      } catch (e) {
+        UI.toast(e.message || 'الاتصال فشل.', 'bad');
+      }
+      gConnect.disabled = false;
+      render(root);
+    });
+
+    const gSync = root.querySelector('#gist-sync');
+    if (gSync) gSync.addEventListener('click', async function () {
+      gSync.disabled = true;
+      UI.toast('بزامن…');
+      try {
+        const r = await Gist.sync();
+        UI.toast('المزامنة تمت: ' + r.total + ' عنوان' + (r.removed ? '، واتشال ' + r.removed : '') + '.', 'good');
+        g.App.router();
+      } catch (e) { UI.toast(e.message || 'المزامنة فشلت.', 'bad'); }
+      gSync.disabled = false;
+      render(root);
+    });
+
+    const gAuto = root.querySelector('#gist-auto');
+    if (gAuto) gAuto.addEventListener('change', async function () {
+      await DB.saveSettings({ gistAuto: gAuto.value === '1' });
+      UI.toast('اتحفظ.', 'good');
+    });
+
+    const gOff = root.querySelector('#gist-off');
+    if (gOff) gOff.addEventListener('click', function () {
+      UI.confirm({
+        title: 'تفصل حساب GitHub؟',
+        body: '<p>المزامنة هتقف، والتوكن هيتشال من التطبيق. النسخة اللي على GitHub مش هتتمسح.</p>',
+        okLabel: 'افصل', danger: true
+      }).then(async function (yes) {
+        if (!yes) return;
+        await Gist.disconnect();
+        UI.toast('اتفصل.', 'bad');
+        render(root);
+      });
+    });
+
     const keyInput = root.querySelector('#tmdb-key');
     root.querySelector('#save-key').addEventListener('click', async function () {
       const v = keyInput.value.trim();

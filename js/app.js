@@ -2,7 +2,7 @@
 (function (g) {
   'use strict';
   const U = g.U, UI = g.UI;
-  const VERSION = '1.1.0';
+  const VERSION = '1.2.0';
   const CHECK_GAP = 20 * 60e3;
 
   function parseHash() {
@@ -117,6 +117,18 @@
     const s = await DB.settings();
     if (!s.installedAt) await DB.saveSettings({ installedAt: Date.now(), version: VERSION });
 
+    /* keep the data alive: ask for persistent storage, and let every list change reach the gist */
+    Persist.boot().catch(function () {});
+    DB.onItemsChanged = function () { Gist.noteChange(); };
+
+    /* if the browser wiped the list and a gist is set up, pull it back before the first paint */
+    try {
+      const count = await DB.count('items');
+      if (count === 0 && s.gistToken && s.gistAuto !== false) {
+        await Gist.sync().catch(function () {});
+      }
+    } catch (e) {}
+
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('SW', e); });
     }
@@ -126,6 +138,9 @@
     if (!location.hash) location.hash = '#/list';
 
     await router();
+
+    /* gist sync, after the first paint */
+    setTimeout(function () { Gist.autoSync(); }, 2500);
 
     /* backups + release check, after the first paint */
     setTimeout(async function () {
@@ -143,6 +158,7 @@
       if (document.visibilityState === 'visible') {
         updateBadge();
         checkNow(false);
+        Gist.autoSync();
       }
     });
 

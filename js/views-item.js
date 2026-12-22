@@ -533,6 +533,7 @@
       if (!yes) return;
       await Backup.snapshot('before-delete');
       await DB.del('items', it.id);
+      try { await Gist.markDeleted(it.id); } catch (e) {}
       UI.toast('اتحذف من قائمتك.', 'bad');
       UI.go('#/list');
     });

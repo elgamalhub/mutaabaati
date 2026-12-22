@@ -85,6 +85,10 @@
   async function render(root) {
     await loadPrefs();
     const items = await DB.all('items');
+    const settings = await DB.settings();
+    /* honest warning: the browser is allowed to drop this data, and nothing off-device holds a copy */
+    const atRisk = items.length > 0 && !settings.gistToken && !settings.persistNoticeDismissed &&
+      !(g.Persist ? await Persist.persisted().catch(function () { return false; }) : true);
     const counts = { watching: 0, completed: 0, planned: 0 };
     items.forEach(function (i) {
       const k = i.listStatus || 'watching';
@@ -116,11 +120,25 @@
       body = '<div class="grid">' + list.map(function (i) { return UI.cardHTML(i); }).join('') + '</div>';
     }
 
+    const riskCard = atRisk
+      ? '<div class="card" id="risk-card" style="margin-bottom:10px;border-color:rgba(255,209,102,.35)">' +
+        '<div class="small" style="line-height:1.85">متصفحك مش بيضمن يحفظ قائمتك لو قعدت فترة من غير ما تفتح التطبيق. ' +
+        'فعّل <b>المزامنة على GitHub</b> من الإعدادات (دقيقة واحدة) عشان يبقى عندك نسخة برة التليفون.</div>' +
+        '<div style="display:flex;gap:8px;margin-top:10px">' +
+        '<button class="btn btn-primary" style="flex:1" type="button" data-nav="#/settings">افتح الإعدادات</button>' +
+        '<button class="btn" type="button" id="risk-x">تمام</button></div></div>'
+      : '';
+
     root.innerHTML =
       '<div class="view-head"><h1>قائمتي</h1><span class="sub">' +
       (items.length ? U.plural(list.length, 'title') : '') + '</span></div>' +
-      '<div class="chips">' + chips + '</div>' + toolbar + body;
+      riskCard + '<div class="chips">' + chips + '</div>' + toolbar + body;
 
+    const riskX = root.querySelector('#risk-x');
+    if (riskX) riskX.addEventListener('click', async function () {
+      await DB.saveSettings({ persistNoticeDismissed: true });
+      render(root);
+    });
     root.querySelectorAll('[data-tab]').forEach(function (b) {
       b.addEventListener('click', function () { tab = b.dataset.tab; render(root); });
     });

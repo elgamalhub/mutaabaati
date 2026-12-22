@@ -45,13 +45,21 @@
     });
   }
 
+  /* anything that writes the list tells the app, so a gist sync can follow it */
+  function touched(name) {
+    if (name !== 'items') return;
+    const fn = DB.onItemsChanged;
+    if (typeof fn === 'function') { try { fn(); } catch (e) {} }
+  }
+
   const DB = {
     open: open,
+    onItemsChanged: null,
     all: function (name) { return store(name, 'readonly').then(function (s) { return wrap(s.getAll()); }); },
     get: function (name, key) { return store(name, 'readonly').then(function (s) { return wrap(s.get(key)); }); },
-    put: function (name, val) { return store(name, 'readwrite').then(function (s) { return wrap(s.put(val)); }); },
-    del: function (name, key) { return store(name, 'readwrite').then(function (s) { return wrap(s.delete(key)); }); },
-    clear: function (name) { return store(name, 'readwrite').then(function (s) { return wrap(s.clear()); }); },
+    put: function (name, val) { return store(name, 'readwrite').then(function (s) { return wrap(s.put(val)); }).then(function (r) { touched(name); return r; }); },
+    del: function (name, key) { return store(name, 'readwrite').then(function (s) { return wrap(s.delete(key)); }).then(function (r) { touched(name); return r; }); },
+    clear: function (name) { return store(name, 'readwrite').then(function (s) { return wrap(s.clear()); }).then(function (r) { touched(name); return r; }); },
     count: function (name) { return store(name, 'readonly').then(function (s) { return wrap(s.count()); }); },
 
     settings: function () {
