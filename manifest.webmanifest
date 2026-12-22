@@ -1,0 +1,25 @@
+{
+  "name": "متابعتي — تتبّع الأنمي والمانجا والمسلسلات",
+  "short_name": "متابعتي",
+  "description": "كل اللي بتتفرج عليه أو بتقراه في مكان واحد: أنمي، مانجا، مانهوا، مسلسلات، أفلام.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "id": "mutaabaati",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#0a0d12",
+  "theme_color": "#0a0d12",
+  "categories": ["entertainment", "lifestyle"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "بحث", "short_name": "بحث", "url": "./#/search", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "قائمتي", "short_name": "قائمتي", "url": "./#/list", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
