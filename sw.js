@@ -1,10 +1,10 @@
 /* Service worker: offline shell + background release check */
-const VERSION = 'mutaabaati-v2';
+const VERSION = 'mutaabaati-v3';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './css/app.css',
   './js/db.js', './js/util.js', './js/anilist.js', './js/tmdb.js', './js/tvmaze.js', './js/progress.js',
-  './js/check.js', './js/backup.js', './js/ui.js',
+  './js/check.js', './js/backup.js', './js/persist.js', './js/gist.js', './js/ui.js',
   './js/views-list.js', './js/views-search.js', './js/views-notifications.js', './js/views-upcoming.js',
   './js/views-item.js', './js/views-settings.js', './js/app.js',
   './icons/icon-192.png', './icons/icon-512.png'
