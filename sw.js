@@ -1,5 +1,5 @@
 /* Service worker: offline shell + background release check */
-const VERSION = 'mutaabaati-v3';
+const VERSION = 'mutaabaati-v4';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './css/app.css',
@@ -12,11 +12,18 @@ const SHELL = [
 
 importScripts('js/db.js', 'js/anilist.js', 'js/tmdb.js', 'js/tvmaze.js', 'js/progress.js', 'js/check.js');
 
+/* GitHub Pages caches assets for 10 minutes; bypass that so a new version never bakes in old files */
+function fresh(u) {
+  return fetch(new Request(u, { cache: 'reload', credentials: 'same-origin' }));
+}
+
 self.addEventListener('install', function (e) {
   e.waitUntil(
     caches.open(VERSION).then(function (c) {
       return Promise.all(SHELL.map(function (u) {
-        return c.add(u).catch(function () { /* one missing file must not break install */ });
+        return fresh(u).then(function (res) {
+          if (res && res.ok) return c.put(u, res);
+        }).catch(function () { /* one missing file must not break install */ });
       }));
     }).then(function () { return self.skipWaiting(); })
   );
@@ -50,17 +57,15 @@ self.addEventListener('fetch', function (e) {
       );
       return;
     }
+    /* network first (so a deploy lands on the next load), cache as the offline fallback */
     e.respondWith(
-      caches.match(req).then(function (hit) {
-        const net = fetch(req).then(function (res) {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(VERSION).then(function (c) { c.put(req, copy); });
-          }
-          return res;
-        }).catch(function () { return hit; });
-        return hit || net;
-      })
+      fresh(req.url).then(function (res) {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(VERSION).then(function (c) { c.put(req, copy); });
+        }
+        return res;
+      }).catch(function () { return caches.match(req); })
     );
     return;
   }
