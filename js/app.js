@@ -2,7 +2,7 @@
 (function (g) {
   'use strict';
   const U = g.U, UI = g.UI;
-  const VERSION = '1.2.0';
+  const VERSION = '1.3.0';
   const CHECK_GAP = 20 * 60e3;
 
   function parseHash() {
@@ -16,7 +16,7 @@
   async function router() {
     const r = parseHash();
     const root = view();
-    const tabMap = { list: 'list', upcoming: 'upcoming', search: 'search', notifications: 'notifications', settings: 'settings', item: 'list' };
+    const tabMap = { list: 'list', upcoming: 'upcoming', news: 'news', search: 'search', notifications: 'notifications', settings: 'settings', item: 'list' };
     document.querySelectorAll('.tab').forEach(function (a) {
       a.classList.toggle('active', a.dataset.tab === tabMap[r.name]);
     });
@@ -24,6 +24,7 @@
     try {
       if (r.name === 'item' && r.arg) await g.Views.item.render(root, r.arg);
       else if (r.name === 'upcoming') await g.Views.upcoming.render(root);
+      else if (r.name === 'news') await g.Views.news.render(root);
       else if (r.name === 'search') await g.Views.search.render(root);
       else if (r.name === 'notifications') await g.Views.notifications.render(root);
       else if (r.name === 'settings') await g.Views.settings.render(root);

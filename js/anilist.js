@@ -57,7 +57,7 @@
 
   /* ---------- fragments ---------- */
   const TITLE = 'title{romaji english native} synonyms';
-  const CARD = 'id type format status seasonYear episodes chapters countryOfOrigin averageScore popularity ' +
+  const CARD = 'id idMal type format status seasonYear episodes chapters countryOfOrigin averageScore popularity ' +
     TITLE + ' coverImage{extraLarge large color}';
   const FULL = CARD + ' season description(asHtml:false) genres siteUrl bannerImage duration volumes ' +
     'startDate{year month day} endDate{year month day} ' +
@@ -130,6 +130,7 @@
       id: 'al-' + m.id,
       source: 'anilist',
       remoteId: m.id,
+      idMal: m.idMal || null,
       kind: kindOf(m),
       titles: t,
       title: t.primary,
@@ -143,6 +144,28 @@
       statusRaw: m.status,
       siteUrl: m.siteUrl || ('https://anilist.co/' + (m.type === 'ANIME' ? 'anime' : 'manga') + '/' + m.id)
     };
+  }
+
+
+  /* a season the source already knows is coming but that has not aired yet */
+  function announcementsFrom(m) {
+    const out = [];
+    const edges = (m && m.relations && m.relations.edges) || [];
+    edges.forEach(function (e) {
+      const n = e && e.node;
+      if (!n || e.relationType !== 'SEQUEL') return;
+      if (n.type !== 'ANIME' || n.status !== 'NOT_YET_RELEASED') return;
+      const t = titlesOf(n);
+      out.push({
+        anilistId: n.id,
+        title: t.primary,
+        url: 'https://anilist.co/anime/' + n.id,
+        format: n.format || null,
+        label: n.format === 'MOVIE' ? 'فيلم جديد اتعلن' : 'موسم جديد اتعلن',
+        at: 0
+      });
+    });
+    return out;
   }
 
   /* Season chain: walk PREQUEL back to the first season, then SEQUEL forward.
@@ -285,6 +308,7 @@
   }
 
   function itemFromMedia(m, chain) {
+    const _ann = announcementsFrom(m);
     const base = cardFrom(m);
     const kind = base.kind;
     const item = Object.assign({}, base, {
@@ -299,6 +323,7 @@
       seasons: [],
       schedule: [],
       nextRelease: null,
+      announcements: _ann,
       fetchedAt: Date.now()
     });
 
@@ -392,7 +417,7 @@
   g.AL = {
     gql: gql, search: search, getItem: getItem, preview: preview, mediaByIds: mediaByIds,
     releaseOf: releaseOf, normStatus: normStatus, titlesOf: titlesOf, cardFrom: cardFrom,
-    itemFromMedia: itemFromMedia, seasonsFromChain: seasonsFromChain, kindOf: kindOf,
+    itemFromMedia: itemFromMedia, announcementsFrom: announcementsFrom, seasonsFromChain: seasonsFromChain, kindOf: kindOf,
     scheduleOf: scheduleOf, buildSchedule: buildSchedule
   };
 })(self);
