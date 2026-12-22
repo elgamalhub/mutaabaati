@@ -1,5 +1,5 @@
 /* Service worker: offline shell + background release check */
-const VERSION = 'mutaabaati-v5';
+const VERSION = 'mutaabaati-v6';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './css/app.css',
@@ -49,7 +49,7 @@ self.addEventListener('fetch', function (e) {
   if (url.origin === self.location.origin) {
     if (req.mode === 'navigate') {
       e.respondWith(
-        fetch(req).then(function (res) {
+        fresh(req.url).then(function (res) {
           const copy = res.clone();
           caches.open(VERSION).then(function (c) { c.put('./index.html', copy); });
           return res;
