@@ -7,7 +7,11 @@
   async function buildPayload() {
     const items = await DB.all('items');
     const settings = await DB.settings();
+    /* the file leaves the device, so the GitHub token and the gist ID never go in it */
     const clean = Object.assign({}, settings);
+    delete clean.gistToken;
+    delete clean.gistLogin;
+    delete clean.gistId;
     return {
       app: 'mutaabaati',
       schema: 1,
@@ -92,9 +96,8 @@
         }
       }
     }
-    if (payload.settings && payload.settings.tmdbKey) {
-      await DB.saveSettings({ tmdbKey: payload.settings.tmdbKey });
-    }
+    /* never import key material or credentials out of a payload: keys belong to the device that
+       typed them. A gist is only unlisted, so an old backup may well still carry one. */
     return { added: added, updated: updated, total: incoming.length };
   }
 

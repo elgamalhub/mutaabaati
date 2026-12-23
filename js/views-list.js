@@ -111,8 +111,14 @@
 
     let body;
     if (!items.length) {
+      /* a wiped browser lands here with no list and no token: say how the backup comes back */
+      const recover = settings.gistToken ? '' :
+        '<div class="card" style="margin-top:12px;line-height:1.85">' +
+        '<div class="small">لو كنت فعّلت النسخة على GitHub قبل كده والمتصفح مسح بياناتك: افتح الإعدادات والصق التوكن تاني. ' +
+        'التطبيق هيلاقي النسخة اللي على حسابك لوحده ويرجّعها — مش هيعمل نسخة جديدة.</div>' +
+        '<div style="margin-top:10px"><button class="btn" type="button" data-nav="#/settings">الإعدادات</button></div></div>';
       body = UI.empty('🍿', 'قائمتك فاضية. ابحث عن أي أنمي أو مانجا أو مسلسل وضيفه.',
-        '<button class="btn btn-primary" type="button" data-nav="#/search">ابدأ بحث</button>');
+        '<button class="btn btn-primary" type="button" data-nav="#/search">ابدأ بحث</button>') + recover;
     } else if (!list.length) {
       body = UI.empty('🗂️', filterKind === 'all' ? 'مفيش عناوين في القسم ده.' : 'مفيش عناوين من النوع ده في القسم ده.',
         '<button class="btn" type="button" data-nav="#/search">ضيف عنوان</button>');

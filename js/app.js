@@ -2,7 +2,7 @@
 (function (g) {
   'use strict';
   const U = g.U, UI = g.UI;
-  const VERSION = '1.3.0';
+  const VERSION = '1.3.1';
   const CHECK_GAP = 20 * 60e3;
 
   function parseHash() {
@@ -122,7 +122,8 @@
     Persist.boot().catch(function () {});
     DB.onItemsChanged = function () { Gist.noteChange(); };
 
-    /* if the browser wiped the list and a gist is set up, pull it back before the first paint */
+    /* if the browser wiped the list and a gist is set up, pull it back before the first paint.
+       A full wipe takes the stored gist ID with it, so sync() looks the backup up again by name. */
     try {
       const count = await DB.count('items');
       if (count === 0 && s.gistToken && s.gistAuto !== false) {

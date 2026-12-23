@@ -47,6 +47,7 @@
         '١. من GitHub افتح المسار ده بالترتيب: <span dir="ltr" style="display:inline-block;text-align:left">Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token (classic)</span><br>' +
         '٢. علّم على صلاحية <b>gist</b> بس، واختار مدة (سنة مثلًا)، واضغط Generate.<br>' +
         '٣. انسخ التوكن والصقه فوق. التوكن بيفضل على تليفونك وبيتبعت لـ GitHub بس، ومش بيروح لأي مكان تاني.</div>' +
+        '<div class="small" style="line-height:1.95">لو المتصفح مسح بياناتك قبل كده: الصق نفس التوكن تاني، والتطبيق هيدوّر على النسخة اللي على حسابك بنفسه ويرجّعها — مش هيعمل نسخة جديدة.</div>' +
         '</div>';
 
 
@@ -132,7 +133,7 @@
       '</div></div>' +
 
       '<div class="section"><h2>عن التطبيق</h2><div class="card small" style="line-height:1.95">' +
-      '<b>متابعتي</b> — نسخة 1.3<br>' +
+      '<b>متابعتي</b> — نسخة 1.3.1<br>' +
       'الأنمي والمانجا والمانهوا من AniList — بلا مفتاح.<br>' +
       'بيانات المسلسلات من <a href="https://www.tvmaze.com/" target="_blank" rel="noopener">TVmaze</a>، مستخدمة حسب رخصتهم CC BY-SA 4.0 — بلا مفتاح.<br>' +
       'الأفلام من TMDB — بمفتاح مجاني.<br>' +
@@ -164,7 +165,9 @@
         const login = await Gist.connect(tok);
         UI.toast('اتصلنا بحساب ' + login + '. بزامن دلوقتي…', 'good');
         const r = await Gist.sync();
-        UI.toast('المزامنة تمت: ' + r.total + ' عنوان.', 'good');
+        UI.toast(r.pulled
+          ? 'لقيت النسخة اللي على حسابك ورجّعت ' + r.total + ' عنوان.'
+          : 'المزامنة تمت: ' + r.total + ' عنوان.', 'good');
       } catch (e) {
         UI.toast(e.message || 'الاتصال فشل.', 'bad');
       }
@@ -178,7 +181,7 @@
       UI.toast('بزامن…');
       try {
         const r = await Gist.sync();
-        UI.toast('المزامنة تمت: ' + r.total + ' عنوان' + (r.removed ? '، واتشال ' + r.removed : '') + '.', 'good');
+        UI.toast((r.pulled ? 'رجّعت من النسخة: ' : 'المزامنة تمت: ') + r.total + ' عنوان' + (r.removed ? '، واتشال ' + r.removed : '') + '.', 'good');
         g.App.router();
       } catch (e) { UI.toast(e.message || 'المزامنة فشلت.', 'bad'); }
       gSync.disabled = false;
