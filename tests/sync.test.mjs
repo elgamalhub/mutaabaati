@@ -65,6 +65,28 @@ t('the payload carries the list, the tombstones and safe settings only', () => {
   assert.ok(!('gistId' in p.settings));
 });
 
+t('no API key ever reaches the gist', () => {
+  const p = G.payloadFor([it('a', 1)], {}, { tmdbKey: 'TMDB-KEY-1234', listSort: 'rating' });
+  assert.ok(!('tmdbKey' in p.settings), 'the tmdb key must not be in the payload');
+  assert.ok(!JSON.stringify(p).includes('TMDB-KEY-1234'), 'the key must not appear anywhere in the payload');
+});
+
+t('only the allowlisted device settings are shared', () => {
+  const s = G.safeSettings({ snapshotHours: 6, listSort: 'title', listFilter: 'anime', tmdbKey: 'k', gistToken: 't', anythingElse: 1 });
+  assert.deepEqual(Object.keys(s).sort(), ['listFilter', 'listSort', 'snapshotHours']);
+});
+
+t('a gist is matched by its file name, newest marked one first', () => {
+  const list = [
+    { id: 'nofile', description: 'متابعتي — نسخة تلقائية', updated_at: '2026-12-23T10:00:00Z', files: { 'notes.txt': {} } },
+    { id: 'old', description: 'متابعتي — نسخة تلقائية (a)', updated_at: '2026-01-01T00:00:00Z', files: { 'mutaabaati.json': {} } },
+    { id: 'new', description: 'متابعتي — نسخة تلقائية (a)', updated_at: '2026-12-20T00:00:00Z', files: { 'mutaabaati.json': {} } },
+    { id: 'unmarked', description: '', updated_at: '2026-12-22T00:00:00Z', files: { 'mutaabaati.json': {} } }
+  ];
+  const ids = G.candidates(list).map(g => g.id);
+  assert.deepEqual(ids, ['new', 'old', 'unmarked'], 'marked gists first, newest first, and no gist without our file');
+});
+
 t('old tombstones get pruned', () => {
   const now = Date.now();
   const out = G.pruneTomb({ fresh: now, stale: now - 200 * 864e5 });
