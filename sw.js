@@ -1,5 +1,5 @@
 /* Service worker: offline shell + background release check */
-const VERSION = 'mutaabaati-v6';
+const VERSION = 'mutaabaati-v7';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './css/app.css',
